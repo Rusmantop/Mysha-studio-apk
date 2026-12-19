@@ -1328,7 +1328,7 @@ ${requireAdmin ? `
 
       const log = document.getElementById('deployLogBox');
       log.classList.remove('hidden');
-      log.innerHTML = `<div>⏳ Menyiapkan <b>${name}</b> (IS_PREVIEW = false, API Key & Admin aktif)...</div>`;
+      log.innerHTML = `<div>⏳ Menyiapkan <b>${name}</b> (IS_PREVIEW = false, Nama & Ikon APK kustom, API Key & Admin aktif)...</div>`;
 
       const finalHtml = enhanceHtmlWithDeviceStorageAndAdmin(document.getElementById('htmlCodeInput').value);
       let liveVercelUrl = `https://${slug}.vercel.app`;
@@ -1367,13 +1367,26 @@ ${requireAdmin ? `
         log.innerHTML += `<div class="text-amber-700">ℹ️ Token Vercel kosong — lewati deploy Vercel otomatis.</div>`;
       }
 
-      // 2. REAL PUSH TO GITHUB API (TRIGGER BUILD APK)
+      // 2. REAL PUSH TO GITHUB API (NAMA APK + IKON APK + INDEX.HTML)
       if (ghToken) {
         try {
+          // Upload nama APK kustom (app-name.txt)
+          log.innerHTML += `<div>⏳ Mengunggah nama APK <b>${name}</b> (<b>app-name.txt</b>)...</div>`;
+          await githubPutFile(user, repo, 'app-name.txt', toBase64Utf8(name), ghToken, `Set nama APK: ${name}`);
+
+          // Upload ikon APK kustom (app-icon.png)
+          const iconToUpload = appIconDataUrl || drawAutoIcon(name, '');
+          if (iconToUpload && iconToUpload.includes('base64,')) {
+            const iconBase64 = iconToUpload.split('base64,')[1];
+            log.innerHTML += `<div>⏳ Mengunggah ikon APK kustom (<b>app-icon.png</b>)...</div>`;
+            await githubPutFile(user, repo, 'app-icon.png', iconBase64, ghToken, `Set ikon APK: ${name}`);
+          }
+
+          // Upload index.html (trigger workflow build APK)
           log.innerHTML += `<div>⏳ Mengunggah <b>index.html</b> ke GitHub (<b>${user}/${repo}</b>)...</div>`;
           await githubPutFile(user, repo, 'index.html', toBase64Utf8(finalHtml), ghToken, `Update ${name} dari Mysha Studio`);
           ghOk = true;
-          log.innerHTML += `<div class="text-emerald-700">✅ GitHub berhasil di-push! GitHub Actions mulai mem-build <b>.APK</b> (~2 menit).</div>`;
+          log.innerHTML += `<div class="text-emerald-700">✅ GitHub berhasil di-push! GitHub Actions mulai mem-build <b>.APK</b> dengan nama & ikon baru (~2 menit).</div>`;
         } catch (err) {
           log.innerHTML += `<div class="text-red-600">⚠️ GitHub gagal: ${err.message} (pastikan repo <b>${user}/${repo}</b> ada & token punya izin <b>repo</b>).</div>`;
         }
@@ -1392,7 +1405,7 @@ ${requireAdmin ? `
       });
       localStorage.setItem('MYSHA_RESULTS', JSON.stringify(hist.slice(0, 20)));
       log.innerHTML += `<div>🎉 Selesai! Membuka tab <b>Hasil APK</b>...</div>`;
-      if (ghOk) showToast('Push GitHub & Deploy selesai! Tunggu ±2 menit agar .APK muncul di Releases.');
+      if (ghOk) showToast('Push GitHub (nama, ikon & HTML) selesai! Tunggu ±2 menit agar .APK baru muncul di Releases.');
       setTimeout(() => switchTab('results'), 1200);
     }
 
