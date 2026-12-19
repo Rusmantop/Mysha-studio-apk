@@ -370,7 +370,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button type="button" onclick="executeAutoDeployPipeline()"
             class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-900 via-emerald-700 to-emerald-600 hover:from-emerald-950 hover:to-emerald-700 text-white font-extrabold text-sm shadow-xl flex items-center justify-center gap-2 transition active:scale-[0.99]">
-            <i data-lucide="rocket" class="w-5 h-5"></i> Jalankan Semua Otomatis (Simpan, OTA HP & APK)
+            <i data-lucide="rocket" class="w-5 h-5"></i> Jalankan Semua Otomatis (Deploy Vercel & GitHub APK)
           </button>
           <button type="button" onclick="downloadFinalHtml()"
             class="w-full py-4 px-5 rounded-2xl bg-white border-2 border-emerald-800 hover:bg-emerald-50 text-emerald-950 font-extrabold text-sm flex items-center justify-center gap-2">
@@ -378,7 +378,7 @@
           </button>
         </div>
 
-        <div id="deployLogBox" class="hidden glass-card rounded-2xl p-4 text-xs font-mono text-emerald-950 space-y-1"></div>
+        <div id="deployLogBox" class="hidden glass-card rounded-2xl p-4 text-xs font-mono text-emerald-950 space-y-1.5"></div>
       </main>
 
       <!-- TAB: CANVA PREVIEW -->
@@ -556,7 +556,7 @@
                 class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-mono" />
             </div>
             <div class="sm:col-span-2">
-              <label class="block text-xs font-bold text-gray-700 mb-1">Vercel Access Token (Opsional — untuk live web otomatis)</label>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Vercel Access Token (Wajib untuk live web otomatis)</label>
               <input id="vercelTokenInput" type="password" placeholder="vercel_xxxxxxxxxxxx"
                 class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-mono" />
             </div>
@@ -639,6 +639,10 @@
       box.classList.remove('hidden');
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    function toBase64Utf8(str) {
+      return btoa(unescape(encodeURIComponent(str)));
     }
 
     // ======= LOGIN =======
@@ -1000,20 +1004,13 @@ const firebaseConfig = ${JSON.stringify(cfg.firebaseConfig, null, 2)};
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Fungsi cek apakah user yang login adalah Admin resmi
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
+    function isSignedIn() { return request.auth != null; }
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.email in ${adminArrayStr} ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
-
-    // 1. Koleksi Admin, Lisensi, OTA Update & Konfigurasi Global (HANYA ADMIN)
     match /admins/{adminId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
@@ -1030,13 +1027,9 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
-
-    // 2. Data Pribadi Pengguna (Terisolasi per-User / Admin)
     match /users/{userId}/{document=**} {
       allow read, write: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
     }
-
-    // 3. Default: Tutup semua akses lain kecuali Admin
     match /{document=**} {
       allow read, write: if isAdmin();
     }
@@ -1280,7 +1273,7 @@ ${requireAdmin ? `
       renderBackendPanel();
     }
 
-    // ======= CONNECTION & AUTO DEPLOY =======
+    // ======= CONNECTION & REAL AUTO DEPLOY (GITHUB + VERCEL) =======
     function saveStudioPrefs() {
       localStorage.setItem('MYSHA_QUOTA', document.getElementById('storageQuotaSelect').value);
       localStorage.setItem('MYSHA_REQ_ADMIN', document.getElementById('requireAdminLoginCheckbox').checked ? 'true' : 'false');
@@ -1298,28 +1291,109 @@ ${requireAdmin ? `
       showToast('Konfigurasi Token & Branding berhasil disimpan!');
     }
 
+    async function githubPutFile(user, repo, path, base64Content, token, message) {
+      const url = `https://api.github.com/repos/${user}/${repo}/contents/${path}`;
+      const headers = {
+        'Authorization': `token ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+      let sha = undefined;
+      const getRes = await fetch(url, { headers });
+      if (getRes.ok) {
+        const data = await getRes.json();
+        sha = data.sha;
+      }
+      const body = { message, content: base64Content };
+      if (sha) body.sha = sha;
+      const putRes = await fetch(url, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(body)
+      });
+      if (!putRes.ok) {
+        const err = await putRes.json().catch(() => ({}));
+        throw new Error(err.message || `GitHub HTTP ${putRes.status}`);
+      }
+      return await putRes.json();
+    }
+
     async function executeAutoDeployPipeline() {
       const name = document.getElementById('appNameInput').value.trim() || 'Mysha App';
-      const user = localStorage.getItem('MYSHA_GH_USER') || 'Rusmantop';
-      const repo = localStorage.getItem('MYSHA_GH_REPO') || 'Mysha-apk';
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mysha-app';
+      const user = (document.getElementById('ghUsernameInput').value.trim() || localStorage.getItem('MYSHA_GH_USER') || 'Rusmantop');
+      const repo = (document.getElementById('ghRepoInput').value.trim() || localStorage.getItem('MYSHA_GH_REPO') || 'Mysha-apk');
+      const ghToken = (document.getElementById('ghTokenInput').value.trim() || localStorage.getItem('MYSHA_GH_TOKEN') || '');
+      const vercelToken = (document.getElementById('vercelTokenInput').value.trim() || localStorage.getItem('MYSHA_VERCEL_TOKEN') || '');
+
       const log = document.getElementById('deployLogBox');
       log.classList.remove('hidden');
-      log.innerHTML = `<div>✓ Menyimpan proyek <b>${name}</b> (IS_PREVIEW = false, API Key & Admin aktif)...</div>`;
+      log.innerHTML = `<div>⏳ Menyiapkan <b>${name}</b> (IS_PREVIEW = false, API Key & Admin aktif)...</div>`;
+
+      const finalHtml = enhanceHtmlWithDeviceStorageAndAdmin(document.getElementById('htmlCodeInput').value);
+      let liveVercelUrl = `https://${slug}.vercel.app`;
+      let ghOk = false;
+
+      // 1. REAL DEPLOY TO VERCEL API
+      if (vercelToken) {
+        try {
+          log.innerHTML += `<div>⏳ Mengunggah langsung ke <b>Vercel</b>...</div>`;
+          const vRes = await fetch('https://api.vercel.com/v13/deployments', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${vercelToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              name: slug,
+              target: 'production',
+              projectSettings: { framework: null },
+              files: [
+                { file: 'index.html', data: finalHtml }
+              ]
+            })
+          });
+          const vData = await vRes.json();
+          if (vRes.ok && vData.url) {
+            liveVercelUrl = `https://${vData.url}`;
+            log.innerHTML += `<div class="text-emerald-700">✅ Vercel LIVE: <b>${liveVercelUrl}</b></div>`;
+          } else {
+            log.innerHTML += `<div class="text-red-600">⚠️ Vercel gagal: ${vData.error?.message || vRes.status}</div>`;
+          }
+        } catch (err) {
+          log.innerHTML += `<div class="text-red-600">⚠️ Vercel error: ${err.message}</div>`;
+        }
+      } else {
+        log.innerHTML += `<div class="text-amber-700">ℹ️ Token Vercel kosong — lewati deploy Vercel otomatis.</div>`;
+      }
+
+      // 2. REAL PUSH TO GITHUB API (TRIGGER BUILD APK)
+      if (ghToken) {
+        try {
+          log.innerHTML += `<div>⏳ Mengunggah <b>index.html</b> ke GitHub (<b>${user}/${repo}</b>)...</div>`;
+          await githubPutFile(user, repo, 'index.html', toBase64Utf8(finalHtml), ghToken, `Update ${name} dari Mysha Studio`);
+          ghOk = true;
+          log.innerHTML += `<div class="text-emerald-700">✅ GitHub berhasil di-push! GitHub Actions mulai mem-build <b>.APK</b> (~2 menit).</div>`;
+        } catch (err) {
+          log.innerHTML += `<div class="text-red-600">⚠️ GitHub gagal: ${err.message} (pastikan repo <b>${user}/${repo}</b> ada & token punya izin <b>repo</b>).</div>`;
+        }
+      } else {
+        log.innerHTML += `<div class="text-amber-700">ℹ️ Token GitHub kosong — isi di tab Koneksi / Token untuk build .APK otomatis.</div>`;
+      }
 
       const hist = JSON.parse(localStorage.getItem('MYSHA_RESULTS') || '[]');
-      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mysha-app';
-      const record = {
+      hist.unshift({
         name, slug,
         date: new Date().toLocaleString('id-ID'),
         releasesUrl: `https://github.com/${user}/${repo}/releases`,
         apkUrl: `https://github.com/${user}/${repo}/releases/latest/download/app-debug.apk`,
         githubUrl: `https://github.com/${user}/${repo}`,
-        vercelUrl: `https://mysha-apk.vercel.app`
-      };
-      hist.unshift(record);
+        vercelUrl: liveVercelUrl
+      });
       localStorage.setItem('MYSHA_RESULTS', JSON.stringify(hist.slice(0, 20)));
-      log.innerHTML += `<div>✓ Siap diunduh! Membuka tab <b>Hasil APK</b>...</div>`;
-      setTimeout(() => switchTab('results'), 900);
+      log.innerHTML += `<div>🎉 Selesai! Membuka tab <b>Hasil APK</b>...</div>`;
+      if (ghOk) showToast('Push GitHub & Deploy selesai! Tunggu ±2 menit agar .APK muncul di Releases.');
+      setTimeout(() => switchTab('results'), 1200);
     }
 
     function deleteResultPermanently(idx) {
