@@ -1,7 +1,9 @@
 name: Build Android APK
 ​on:
 push:
-branches: [ main, master ]
+branches:
+- main
+- master
 workflow_dispatch:
 ​permissions:
 contents: write
@@ -9,22 +11,32 @@ contents: write
 build-apk:
 runs-on: ubuntu-latest
 steps:
-- uses: actions/checkout@v4
-- uses: actions/setup-node@v4
+- name: Checkout Repository
+uses: actions/checkout@v4
+​- name: Setup Node.js
+uses: actions/setup-node@v4
 with:
 node-version: "20"
-- uses: actions/setup-java@v4
+​- name: Setup Java 17
+uses: actions/setup-java@v4
 with:
 distribution: "temurin"
 java-version: "17"
-- name: Setup Capacitor & Custom Name
+​- name: Setup Capacitor & Custom Name/Icon
 run: |
 APP_NAME="Mysha App"
 if [ -f app-name.txt ]; then
-APP_NAME=$(cat app-name.txt | tr -d '\r\n')
+RAW_NAME=(tr -d '\r\n' < app-name.txt \vert{} sed 's/^[[:space:]]*//;s/[[:space:]]*//')
+if [ -n "$RAW_NAME" ]; then
+APP_NAME="$RAW_NAME"
+fi
 fi
 mkdir -p www
+if [ -f index.html ]; then
 cp -f index.html www/index.html
+else
+echo "<h1>$APP_NAME</h1>" > www/index.html
+fi
 npm init -y
 npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 npx cap init "$APP_NAME" "com.myshastudio.app" --web-dir www
@@ -33,17 +45,21 @@ if [ -f app-icon.png ]; then
 for dir in android/app/src/main/res/mipmap-*; do
 if [ -d "$dir" ]; then
 cp -f app-icon.png "$dir/ic_launcher.png"
-cp -f app-icon.png "dir/ic_launcher_round.png"
+cp -f app-icon.png "$dir/ic_launcher_round.png"
 cp -f app-icon.png "$dir/ic_launcher_foreground.png"
 fi
 done
 fi
 npx cap sync android
-- name: Build APK
-run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-- uses: softprops/action-gh-release@v2
+​- name: Build Debug APK
+run: |
+cd android
+chmod +x gradlew
+./gradlew assembleDebug --no-daemon
+​- name: Publish Release APK
+uses: softprops/action-gh-release@v2
 with:
-tag_name: v1.0.${{ github.run_number }}
+tag_name: v1.0.{{ github.run_number }}
 name: APK Release v1.0.{{ github.run_number }}
 files: android/app/build/outputs/apk/debug/app-debug.apk
 env:
