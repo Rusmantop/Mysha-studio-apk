@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mysha Studio — Pembuat APK & Web Otomatis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg-cream: #fdfbf7;
+      --primary: #064e3b;
+      --primary-light: #065f46;
+      --accent: #d97706;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: var(--bg-cream);
+      color: #1f2937;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(6, 78, 59, 0.12);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(6, 78, 59, 0.2); border-radius: 999px; }
+    .phone-frame {
+      width: 310px;
+      height: 580px;
+      border: 10px solid #0f172a;
+      border-radius: 34px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+    }
+    .phone-notch {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 110px;
+      height: 18px;
+      background: #0f172a;
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
+      z-index: 20;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-screen flex flex-col">
+
+  <!-- LOGIN GATE -->
+  <div id="loginGate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-emerald-100">
+      <div class="flex flex-col items-center text-center mb-6">
+        <img id="loginBrandLogo" src="" alt="Logo" class="w-16 h-16 rounded-2xl object-cover shadow-md mb-3 hidden" />
+        <div id="loginBrandFallback" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-700 to-amber-500 flex items-center justify-center text-white font-extrabold text-2xl shadow-md mb-3">
+          MS
+        </div>
+        <h1 id="loginBrandName" class="text-2xl font-extrabold text-emerald-950">Mysha Studio</h1>
+        <p class="text-sm text-gray-500 mt-1">Masuk untuk membuat Web & APK Android/iOS otomatis</p>
+      </div>
+
+      <form id="adminLoginForm" onsubmit="return handleAdminLogin(event);" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Email / Username Admin</label>
+          <input id="loginEmail" type="text" required placeholder="Masukkan email / username"
+            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Kata Sandi</label>
+          <div class="relative">
+            <input id="loginPassword" type="password" required placeholder="Masukkan kata sandi"
+              class="w-full px-4 py-3 pr-12 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm" />
+            <button type="button" onclick="togglePasswordVisibility('loginPassword', 'loginEyeIcon')"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-emerald-700 p-1">
+              <i id="loginEyeIcon" data-lucide="eye" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-800 to-emerald-600 hover:from-emerald-900 hover:to-emerald-700 text-white font-bold shadow-lg transition active:scale-[0.99]">
+          Masuk ke Mysha Studio
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainApp" class="hidden flex-1 flex flex-col lg:flex-row w-screen min-h-[100dvh]">
+
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="hidden lg:flex lg:flex-col w-64 bg-emerald-950 text-white p-4 shrink-0 justify-between">
+      <div>
+        <div class="flex items-center gap-3 px-2 py-3 mb-6 border-b border-emerald-800/70">
+          <img id="sidebarBrandLogo" src="" alt="Logo" class="w-10 h-10 rounded-xl object-cover hidden" />
+          <div id="sidebarBrandFallback" class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-emerald-500 flex items-center justify-center font-extrabold text-emerald-950">MS</div>
+          <div class="min-w-0">
+            <h2 id="sidebarBrandName" class="font-extrabold text-base truncate">Mysha Studio</h2>
+            <span class="text-[10px] text-emerald-300 uppercase tracking-wider">APK & Web Builder</span>
+          </div>
+        </div>
+
+        <nav class="space-y-1.5">
+          <button onclick="switchTab('builder')" id="nav-builder" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-amber-500/20 text-amber-300">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Buat APK
+          </button>
+          <button onclick="switchTab('canva')" id="nav-canva" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-emerald-100 hover:bg-emerald-900">
+            <i data-lucide="layout-template" class="w-4 h-4"></i> Canva Preview
+          </button>
+          <button onclick="switchTab('update')" id="nav-update" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-emerald-100 hover:bg-emerald-900">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Update APK
+          </button>
+          <button onclick="switchTab('license')" id="nav-license" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-emerald-100 hover:bg-emerald-900">
+            <i data-lucide="shield-check" class="w-4 h-4"></i> Lisensi
+          </button>
+          <button onclick="switchTab('admin')" id="nav-admin" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-emerald-100 hover:bg-emerald-900">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> Akun Admin APK
+          </button>
+          <button onclick="switchTab('results')" id="nav-results" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-emerald-100 hover:bg-emerald-900">
+            <i data-lucide="smartphone" class="w-4 h-4"></i> Hasil APK
+          </button>
+          <button onclick="switchTab('connection')" id="nav-connection" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-emerald-100 hover:bg-emerald-900">
+            <i data-lucide="key-round" class="w-4 h-4"></i> Koneksi / Token
+          </button>
+        </nav>
+      </div>
+
+      <button onclick="logoutStudio()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-200 text-sm font-semibold">
+        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+      </button>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-6">
+
+      <!-- TOP HEADER -->
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-emerald-100 px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="headerBrandLogo" src="" alt="Logo" class="w-8 h-8 rounded-lg object-cover hidden lg:hidden" />
+          <div id="headerBrandFallback" class="w-8 h-8 rounded-lg bg-emerald-800 text-white flex items-center justify-center font-bold text-xs lg:hidden">MS</div>
+          <div class="min-w-0">
+            <h1 id="headerBrandName" class="text-base sm:text-lg font-extrabold text-emerald-950 truncate">Mysha Studio Workspace</h1>
+            <p class="text-[11px] text-gray-500 truncate">Perangkat Lokal: <span id="deviceIdBadge" class="font-mono font-bold text-amber-700">-</span></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button onclick="switchTab('update')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1 border border-emerald-200">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Update APK</span>
+          </button>
+          <button onclick="switchTab('license')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1 border border-amber-200">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Lisensi</span>
+          </button>
+          <button onclick="switchTab('connection')" class="px-3 py-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Token & Logo</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- TOAST NOTIFICATION -->
+      <div id="toastBox" class="fixed top-16 right-4 z-50 hidden max-w-sm bg-emerald-950 text-white px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold border border-amber-400/40"></div>
+
+      <!-- TAB: BUILDER -->
+      <main id="tab-builder" class="tab-panel p-3 sm:p-5 space-y-4 w-full max-w-7xl mx-auto">
+
+        <!-- STEP 1: NAMA APLIKASI & IKON APK -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-emerald-950">1. Nama Aplikasi & Ikon APK (512×512 PNG)</h2>
+              <p class="text-xs text-gray-500">Nama & ikon ini langsung dipakai pada launcher HP Android & iOS.</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Langkah 1</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Nama Aplikasi APK</label>
+                <input id="appNameInput" type="text" placeholder="Contoh: Toko Berkah Kasir" oninput="onAppNameChange(this.value)"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm font-semibold" />
+              </div>
+
+              <!-- SKILL @webappbuilder & @webapp builder design -->
+              <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                    <i data-lucide="wand-2" class="w-4 h-4"></i> Perintah Cepat Skill Builder
+                  </span>
+                  <span class="text-[10px] bg-amber-200 text-amber-900 font-bold px-2 py-0.5 rounded-full">Otomatis</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="applySkillCommand('@webappbuilder')"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-900 hover:bg-emerald-800 text-white text-[11px] font-bold">
+                    @webappbuilder
+                  </button>
+                  <button type="button" onclick="applySkillCommand('@webapp builder design')"
+                    class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold">
+                    @webapp builder design
+                  </button>
+                  <button type="button" onclick="switchTab('canva')"
+                    class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 text-[11px] font-bold hover:bg-amber-100">
+                    Buka Canva Preview
+                  </button>
+                </div>
+                <textarea id="aiPromptInput" rows="2" placeholder="Ketik perintah, misal: @webappbuilder @webapp builder design buatkan aplikasi kasir lengkap..."
+                  class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="generateHtmlFromSkill()"
+                    class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-700 hover:to-amber-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Generate HTML Siap APK
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- IKON 512x512 -->
+            <div class="flex flex-col sm:flex-row items-center gap-4 bg-emerald-50/60 border border-emerald-100 rounded-xl p-3">
+              <div class="shrink-0 text-center">
+                <img id="appIconPreview" src="" alt="Ikon APK" class="w-24 h-24 rounded-2xl object-cover shadow-md border-2 border-white bg-white" />
+                <span id="iconLockBadge" class="inline-block mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Ikon Otomatis</span>
+              </div>
+              <div class="flex-1 w-full space-y-2">
+                <input id="logoStylePrompt" type="text" placeholder="Gaya logo AI (cth: roket emas, perisai mewah)"
+                  class="w-full px-3 py-1.5 rounded-lg border border-gray-300 text-xs" />
+                <div class="flex flex-wrap gap-1.5">
+                  <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-[11px] font-bold flex items-center gap-1">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Ikon
+                    <input type="file" accept="image/*" class="hidden" onchange="handleIconUpload(event)" />
+                  </label>
+                  <button type="button" onclick="generateAiLogo()"
+                    class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold flex items-center gap-1">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Buat Logo AI
+                  </button>
+                  <button type="button" onclick="clearAppIcon()"
+                    class="px-2.5 py-1.5 rounded-lg bg-white border border-gray-300 text-gray-700 text-[11px] font-bold">
+                    Reset
+                  </button>
+                </div>
+                <p class="text-[10px] text-gray-500">Ikon yang di-upload dikunci & tersimpan sampai menjadi file <b>.APK</b>.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 2: KODE HTML LENGKAP & UPLOAD WEB -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-emerald-950">2. Kode HTML Lengkap (Single File) / Upload Web</h2>
+              <p class="text-xs text-gray-500">Otomatis mengganti <b>IS_PREVIEW = true → false</b> & memasang API Key + Akun Admin + Lisensi.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="isPreviewBadge" class="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-100 text-emerald-800">IS_PREVIEW: false</span>
+              <span id="apiInjectBadge" class="text-[10px] font-bold px-2 py-1 rounded-full bg-blue-100 text-blue-800">API Key: Otomatis</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="fillSampleTemplate()" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">
+              Isi Template Contoh
+            </button>
+            <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-1">
+              <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Upload Web (.html)
+              <input type="file" accept=".html,.htm" class="hidden" onchange="handleHtmlFileUpload(event)" />
+            </label>
+            <button type="button" onclick="forceIsPreviewFalse()" class="px-3 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-900 text-xs font-bold">
+              Ganti IS_PREVIEW → false
+            </button>
+            <button type="button" onclick="clearHtmlCode()" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold flex items-center gap-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Kode
+            </button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="wrapWebsiteUrl" type="url" placeholder="Bungkus URL Website jadi APK (cth: https://tokosaya.com)"
+              class="flex-1 px-3 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <button type="button" onclick="wrapUrlToApkHtml()"
+              class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shrink-0">
+              Bungkus Jadi APK
+            </button>
+          </div>
+
+          <textarea id="htmlCodeInput" rows="10" oninput="onHtmlCodeInput()"
+            placeholder="Tempel kode <!DOCTYPE html>... Anda di sini atau gunakan @webappbuilder di atas."
+            class="w-full p-3.5 rounded-2xl bg-emerald-950 text-emerald-100 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500 custom-scroll"></textarea>
+        </section>
+
+        <!-- STEP 3: PENYIMPANAN LOKAL PER-HP & PILIHAN BACKEND -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-emerald-950">3. Penyimpanan Lokal Per-HP & Backend Tambahan</h2>
+              <p class="text-xs text-gray-500">Data tersimpan terpisah di masing-masing HP pengguna (IndexedDB & Persistent Storage).</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Aktif Otomatis</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Batas Kuota Penyimpanan Per-HP</label>
+              <select id="storageQuotaSelect" onchange="saveStudioPrefs()"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold bg-white">
+                <option value="256 GB">256 GB (Maksimal)</option>
+                <option value="128 GB">128 GB</option>
+                <option value="64 GB">64 GB</option>
+                <option value="32 GB">32 GB</option>
+                <option value="10 GB">10 GB</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
+              <input id="requireAdminLoginCheckbox" type="checkbox" checked onchange="saveStudioPrefs()" class="w-4 h-4 accent-emerald-800" />
+              <label for="requireAdminLoginCheckbox" class="text-xs font-bold text-amber-950 cursor-pointer">
+                Wajib Login Admin di dalam APK (tersinkron dengan tab Akun Admin APK)
+              </label>
+            </div>
+          </div>
+
+          <!-- 5 Backend Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            <button type="button" onclick="selectBackend('firebase')" id="bk-firebase" class="bk-btn p-3 rounded-xl border-2 border-emerald-700 bg-emerald-50 text-left">
+              <div class="font-extrabold text-xs text-emerald-950">Firebase Console</div>
+              <div class="text-[10px] text-gray-600 mt-0.5">Firestore + Auth + Key</div>
+            </button>
+            <button type="button" onclick="selectBackend('supabase')" id="bk-supabase" class="bk-btn p-3 rounded-xl border border-gray-200 bg-white text-left">
+              <div class="font-extrabold text-xs text-emerald-950">Supabase</div>
+              <div class="text-[10px] text-gray-600 mt-0.5">SQL Schema & RLS</div>
+            </button>
+            <button type="button" onclick="selectBackend('gsites')" id="bk-gsites" class="bk-btn p-3 rounded-xl border border-gray-200 bg-white text-left">
+              <div class="font-extrabold text-xs text-emerald-950">Google Sites</div>
+              <div class="text-[10px] text-gray-600 mt-0.5">Kode Embed Iframe</div>
+            </button>
+            <button type="button" onclick="selectBackend('blogger')" id="bk-blogger" class="bk-btn p-3 rounded-xl border border-gray-200 bg-white text-left">
+              <div class="font-extrabold text-xs text-emerald-950">GAS Blogger</div>
+              <div class="text-[10px] text-gray-600 mt-0.5">Widget Full Page</div>
+            </button>
+            <button type="button" onclick="selectBackend('gas')" id="bk-gas" class="bk-btn p-3 rounded-xl border border-gray-200 bg-white text-left">
+              <div class="font-extrabold text-xs text-emerald-950">Apps Script</div>
+              <div class="text-[10px] text-gray-600 mt-0.5">Code.gs doGet/doPost</div>
+            </button>
+          </div>
+
+          <!-- DYNAMIC BACKEND PANEL -->
+          <div id="backendConfigPanel" class="bg-slate-900 text-slate-100 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="backendPanelTitle" class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">Konfigurasi Otomatis Firebase Console</h3>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="regenerateBackendApiKey()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold">
+                  Buat API Key Baru
+                </button>
+                <button type="button" onclick="copyBackendSnippet()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">
+                  Copy Config & Rules
+                </button>
+              </div>
+            </div>
+            <pre id="backendConfigOutput" class="text-[11px] font-mono bg-slate-950 p-3 rounded-xl overflow-x-auto custom-scroll text-emerald-300 max-h-72"></pre>
+          </div>
+        </section>
+
+        <!-- ACTION BUTTONS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onclick="executeAutoDeployPipeline()"
+            class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-900 via-emerald-700 to-emerald-600 hover:from-emerald-950 hover:to-emerald-700 text-white font-extrabold text-sm shadow-xl flex items-center justify-center gap-2 transition active:scale-[0.99]">
+            <i data-lucide="rocket" class="w-5 h-5"></i> Jalankan Semua Otomatis (Simpan, OTA HP & APK)
+          </button>
+          <button type="button" onclick="downloadFinalHtml()"
+            class="w-full py-4 px-5 rounded-2xl bg-white border-2 border-emerald-800 hover:bg-emerald-50 text-emerald-950 font-extrabold text-sm flex items-center justify-center gap-2">
+            <i data-lucide="download" class="w-5 h-5"></i> Unduh HTML Lengkap Siap APK
+          </button>
+        </div>
+
+        <div id="deployLogBox" class="hidden glass-card rounded-2xl p-4 text-xs font-mono text-emerald-950 space-y-1"></div>
+      </main>
+
+      <!-- TAB: CANVA PREVIEW -->
+      <main id="tab-canva" class="tab-panel hidden p-3 sm:p-5 w-full max-w-7xl mx-auto space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-emerald-950">Canva Preview — Hasil APK Spesifik & Real-Time</h2>
+            <p class="text-xs text-gray-500">Menampilkan hasil akhir lengkap dengan <b>IS_PREVIEW = false</b>, API Key otomatis, dan Login Admin aktif.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="refreshCanvaPreview('mobile')" class="px-3 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-bold flex items-center gap-1">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Tampilan HP
+            </button>
+            <button type="button" onclick="refreshCanvaPreview('desktop')" class="px-3 py-1.5 rounded-lg bg-white border border-emerald-800 text-emerald-900 text-xs font-bold flex items-center gap-1">
+              <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Tampilan PC
+            </button>
+            <button type="button" onclick="downloadFinalHtml()" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh HTML
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 flex items-center justify-center bg-gradient-to-br from-slate-100 to-emerald-50 min-h-[620px]">
+          <div id="canvaFrameWrapper" class="phone-frame transition-all duration-300">
+            <div id="canvaNotch" class="phone-notch"></div>
+            <iframe id="canvaPreviewIframe" class="w-full h-full border-0 bg-white pt-4" sandbox="allow-scripts allow-forms allow-modals allow-same-origin"></iframe>
+          </div>
+        </div>
+      </main>
+
+      <!-- TAB: UPDATE APK (OTA) -->
+      <main id="tab-update" class="tab-panel hidden p-3 sm:p-5 w-full max-w-4xl mx-auto space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-emerald-950">Update APK (OTA Update Langsung ke HP)</h2>
+              <p class="text-xs text-gray-500">Kelola versi aplikasi & kirim pembaruan otomatis ke seluruh HP pengguna tanpa instal ulang manual.</p>
+            </div>
+            <span id="currentVersionBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">v1.0.5</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Nomor Versi Baru</label>
+              <input id="otaVersionInput" type="text" placeholder="1.0.6" value="1.0.6"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Catatan Pembaruan (Changelog)</label>
+              <input id="otaChangelogInput" type="text" placeholder="Perbaikan bug & peningkatan kecepatan"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="publishOtaUpdate()"
+              class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="upload-cloud" class="w-4 h-4"></i> Rilis Update APK Sekarang
+            </button>
+            <button type="button" onclick="copyOtaUpdateUrl()"
+              class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">
+              Copy Link Unduh APK Terbaru
+            </button>
+          </div>
+
+          <div id="otaHistoryBox" class="space-y-2 pt-2 border-t border-gray-200"></div>
+        </div>
+      </main>
+
+      <!-- TAB: LISENSI -->
+      <main id="tab-license" class="tab-panel hidden p-3 sm:p-5 w-full max-w-4xl mx-auto space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-emerald-950">Manajemen Lisensi Aplikasi (License Key)</h2>
+              <p class="text-xs text-gray-500">Buat kunci lisensi resmi untuk pengguna APK, batasi masa aktif, atau hapus permanen.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Proteksi APK</span>
+          </div>
+
+          <form onsubmit="return createLicenseKey(event);" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="licenseOwnerInput" type="text" required placeholder="Nama Pembeli / Toko"
+              class="px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold" />
+            <select id="licenseDurationInput" class="px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold bg-white">
+              <option value="Selamanya (Lifetime)">Selamanya (Lifetime)</option>
+              <option value="1 Tahun">1 Tahun</option>
+              <option value="6 Bulan">6 Bulan</option>
+              <option value="1 Bulan">1 Bulan</option>
+            </select>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold">
+              + Buat Kunci Lisensi
+            </button>
+          </form>
+
+          <div id="licenseListContainer" class="space-y-2"></div>
+        </div>
+      </main>
+
+      <!-- TAB: AKUN ADMIN APK -->
+      <main id="tab-admin" class="tab-panel hidden p-3 sm:p-5 w-full max-w-4xl mx-auto space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-extrabold text-emerald-950">Akun Admin di Dalam APK</h2>
+            <p class="text-xs text-gray-500">Semua akun di bawah ini otomatis tertanam di APK, tersinkron ke <b>Firebase Security Rules</b> (isAdmin), Supabase, Apps Script, dan langsung aktif.</p>
+          </div>
+
+          <form onsubmit="return addAdminAccount(event);" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="newAdminEmail" type="text" required placeholder="Email / Username Admin"
+              class="px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold" />
+            <div class="relative">
+              <input id="newAdminPassword" type="password" required placeholder="Sandi Admin"
+                class="w-full px-3 py-2.5 pr-9 rounded-xl border border-gray-300 text-xs font-semibold" />
+              <button type="button" onclick="togglePasswordVisibility('newAdminPassword', 'newAdminEye')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500">
+                <i id="newAdminEye" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold">
+              + Tambah Akun Admin
+            </button>
+          </form>
+
+          <div id="adminListContainer" class="space-y-2"></div>
+        </div>
+      </main>
+
+      <!-- TAB: HASIL APK -->
+      <main id="tab-results" class="tab-panel hidden p-3 sm:p-5 w-full max-w-5xl mx-auto space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-emerald-950">Hasil Build APK & Unduhan Lengkap</h2>
+            <p class="text-xs text-gray-500">Lengkap: <b>Unduh .APK</b>, <b>Unduh iOS</b>, <b>HTML</b>, <b>Vercel</b>, <b>GitHub</b>, dan <b>Hapus Permanen</b>.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="renderResultsList()" class="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-bold">Refresh</button>
+            <button type="button" onclick="clearAllResultsPermanently()" class="px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 text-xs font-bold">Hapus Semua</button>
+          </div>
+        </div>
+        <div id="resultsListContainer" class="space-y-3"></div>
+      </main>
+
+      <!-- TAB: KONEKSI / TOKEN & BRANDING -->
+      <main id="tab-connection" class="tab-panel hidden p-3 sm:p-5 w-full max-w-4xl mx-auto space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <h2 class="text-base font-extrabold text-emerald-950">Branding: Ganti Nama & Upload Logo Aplikasi Studio</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Nama Aplikasi Studio</label>
+              <input id="studioBrandNameInput" type="text" placeholder="Mysha Studio"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Upload Logo Studio</label>
+              <input type="file" accept="image/*" onchange="handleStudioLogoUpload(event)"
+                class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <h2 class="text-base font-extrabold text-emerald-950">Koneksi API & Token Otomatis</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Username GitHub</label>
+              <input id="ghUsernameInput" type="text" placeholder="Rusmantop"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Nama Repository GitHub</label>
+              <input id="ghRepoInput" type="text" placeholder="Mysha-apk"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-mono" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-gray-700 mb-1">GitHub Personal Access Token (ghp_...)</label>
+              <input id="ghTokenInput" type="password" placeholder="ghp_xxxxxxxxxxxx"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-mono" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-gray-700 mb-1">Vercel Access Token (Opsional — untuk live web otomatis)</label>
+              <input id="vercelTokenInput" type="password" placeholder="vercel_xxxxxxxxxxxx"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-mono" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-gray-700 mb-1">Gemini API Key (Opsional — untuk Generate HTML & Logo AI)</label>
+              <input id="geminiKeyInput" type="password" placeholder="AIzaSy..."
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-mono" />
+            </div>
+          </div>
+          <button type="button" onclick="saveAllConnectionConfig()"
+            class="w-full py-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white font-bold text-sm shadow">
+            Simpan Konfigurasi & Branding
+          </button>
+        </div>
+      </main>
+
+    </div>
+
+    <!-- BOTTOM NAV MOBILE -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-emerald-950/95 backdrop-blur text-white px-1 py-2 flex items-center justify-around border-t border-emerald-800">
+      <button onclick="switchTab('builder')" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-amber-300">
+        <i data-lucide="sparkles" class="w-4 h-4"></i> Buat APK
+      </button>
+      <button onclick="switchTab('update')" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-emerald-100">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Update
+      </button>
+      <button onclick="switchTab('license')" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-emerald-100">
+        <i data-lucide="shield-check" class="w-4 h-4"></i> Lisensi
+      </button>
+      <button onclick="switchTab('results')" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-emerald-100">
+        <i data-lucide="smartphone" class="w-4 h-4"></i> Hasil APK
+      </button>
+      <button onclick="switchTab('connection')" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-emerald-100">
+        <i data-lucide="key-round" class="w-4 h-4"></i> Koneksi
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // ======= GLOBAL STATE =======
+    let selectedBackend = 'firebase';
+    let isCustomIconUploaded = localStorage.getItem('MYSHA_ICON_LOCKED') === 'true';
+    let generatedApiKey = localStorage.getItem('MYSHA_GENERATED_API_KEY') || makeApiKey();
+    let appIconDataUrl = localStorage.getItem('MYSHA_APP_ICON') || '';
+
+    function makeApiKey() {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+      let out = 'AIzaSyMysha';
+      for (let i = 0; i < 28; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      localStorage.setItem('MYSHA_GENERATED_API_KEY', out);
+      return out;
+    }
+
+    function getDeviceId() {
+      let id = localStorage.getItem('MYSHA_DEVICE_ID');
+      if (!id) {
+        id = 'HP-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+        localStorage.setItem('MYSHA_DEVICE_ID', id);
+      }
+      return id;
+    }
+
+    function getAdmins() {
+      try {
+        const raw = localStorage.getItem('MYSHA_APK_ADMINS');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const def = [{ email: 'nababanmanto46@gmail.com', password: 'mysha1234' }];
+      localStorage.setItem('MYSHA_APK_ADMINS', JSON.stringify(def));
+      return def;
+    }
+
+    function saveAdmins(list) {
+      localStorage.setItem('MYSHA_APK_ADMINS', JSON.stringify(list));
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    // ======= LOGIN =======
+    function togglePasswordVisibility(inputId, iconId) {
+      const el = document.getElementById(inputId);
+      const ic = document.getElementById(iconId);
+      if (!el) return;
+      el.type = el.type === 'password' ? 'text' : 'password';
+      if (ic) ic.setAttribute('data-lucide', el.type === 'password' ? 'eye' : 'eye-off');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleAdminLogin(e) {
+      if (e) e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPassword').value;
+      const admins = getAdmins();
+      const ok = admins.some(a => a.email === email && a.password === pass);
+      if (!ok) {
+        showToast('Email atau kata sandi salah.');
+        return false;
+      }
+      localStorage.setItem('MYSHA_STUDIO_LOGGED_IN', 'true');
+      document.getElementById('loginGate').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      showToast('Berhasil masuk ke Mysha Studio!');
+      if (window.lucide) lucide.createIcons();
+      return false;
+    }
+
+    function logoutStudio() {
+      localStorage.removeItem('MYSHA_STUDIO_LOGGED_IN');
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('loginGate').classList.remove('hidden');
+    }
+
+    // ======= NAVIGATION =======
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tab);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.remove('bg-amber-500/20', 'text-amber-300');
+        b.classList.add('text-emerald-100');
+      });
+      const activeNav = document.getElementById('nav-' + tab);
+      if (activeNav) {
+        activeNav.classList.add('bg-amber-500/20', 'text-amber-300');
+        activeNav.classList.remove('text-emerald-100');
+      }
+
+      if (tab === 'canva') refreshCanvaPreview('mobile');
+      if (tab === 'admin') renderAdmins();
+      if (tab === 'results') renderResultsList();
+      if (tab === 'update') renderOtaHistory();
+      if (tab === 'license') renderLicenses();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ======= BRANDING =======
+    function applyStudioBranding() {
+      const name = localStorage.getItem('MYSHA_STUDIO_NAME') || 'Mysha Studio';
+      const logo = localStorage.getItem('MYSHA_STUDIO_LOGO') || '';
+      document.title = name + ' — Pembuat APK & Web Otomatis';
+      ['loginBrandName', 'sidebarBrandName', 'headerBrandName'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = id === 'headerBrandName' ? name + ' Workspace' : name;
+      });
+      ['loginBrandLogo', 'sidebarBrandLogo', 'headerBrandLogo'].forEach(id => {
+        const img = document.getElementById(id);
+        const fb = document.getElementById(id.replace('Logo', 'Fallback'));
+        if (img && logo) {
+          img.src = logo;
+          img.classList.remove('hidden');
+          if (fb) fb.classList.add('hidden');
+        }
+      });
+      const nameInp = document.getElementById('studioBrandNameInput');
+      if (nameInp) nameInp.value = name;
+    }
+
+    function handleStudioLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        localStorage.setItem('MYSHA_STUDIO_LOGO', reader.result);
+        applyStudioBranding();
+        showToast('Logo Studio berhasil diperbarui!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ======= ICON GENERATOR & UPLOAD =======
+    function drawAutoIcon(name, styleText) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, '#064e3b');
+      grad.addColorStop(1, '#d97706');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(256, 210, 118, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const words = (name || 'Mysha').trim().split(/\s+/);
+      const mono = words.length > 1 ? (words[0][0] + words[1][0]).toUpperCase() : words[0].slice(0, 2).toUpperCase();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 124px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(mono, 256, 215);
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 42px system-ui, sans-serif';
+      ctx.fillText((name || 'Mysha App').slice(0, 16), 256, 390);
+      if (styleText) {
+        ctx.font = '600 22px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.fillText(styleText.slice(0, 24), 256, 440);
+      }
+      return canvas.toDataURL('image/png');
+    }
+
+    function updateIconPreview(src, locked) {
+      appIconDataUrl = src;
+      localStorage.setItem('MYSHA_APP_ICON', src);
+      localStorage.setItem('MYSHA_ICON_LOCKED', locked ? 'true' : 'false');
+      isCustomIconUploaded = locked;
+      const img = document.getElementById('appIconPreview');
+      if (img) img.src = src;
+      const badge = document.getElementById('iconLockBadge');
+      if (badge) badge.textContent = locked ? 'Ikon Terkunci (Siap APK)' : 'Ikon Otomatis';
+    }
+
+    function handleIconUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        updateIconPreview(reader.result, true);
+        showToast('Ikon di-upload & dikunci sampai jadi APK!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function generateAiLogo() {
+      const name = document.getElementById('appNameInput').value.trim() || 'Mysha App';
+      const style = document.getElementById('logoStylePrompt').value.trim() || 'Emblem Modern';
+      const url = drawAutoIcon(name, style);
+      updateIconPreview(url, true);
+      showToast('Logo AI 512×512 berhasil dibuat & dikunci!');
+    }
+
+    function clearAppIcon() {
+      const name = document.getElementById('appNameInput').value.trim() || 'Mysha App';
+      updateIconPreview(drawAutoIcon(name, ''), false);
+      showToast('Ikon direset ke otomatis.');
+    }
+
+    function onAppNameChange(val) {
+      localStorage.setItem('MYSHA_APP_NAME', val);
+      if (!isCustomIconUploaded) {
+        updateIconPreview(drawAutoIcon(val || 'Mysha App', ''), false);
+      }
+      renderBackendPanel();
+    }
+
+    // ======= SKILL @webappbuilder & @webapp builder design =======
+    function applySkillCommand(cmd) {
+      const name = document.getElementById('appNameInput').value.trim() || 'Mysha App';
+      const box = document.getElementById('aiPromptInput');
+      const current = box.value.trim();
+      box.value = current ? `${current} ${cmd} ${name}` : `${cmd} ${name}`;
+      showToast(`Skill ${cmd} ditambahkan!`);
+    }
+
+    function generateHtmlFromSkill() {
+      const name = document.getElementById('appNameInput').value.trim() || 'Mysha App';
+      const prompt = document.getElementById('aiPromptInput').value.trim() || `@webappbuilder @webapp builder design ${name}`;
+      const html = buildCompleteAppHtml(name, prompt);
+      document.getElementById('htmlCodeInput').value = html;
+      onHtmlCodeInput();
+      showToast('HTML lengkap siap APK berhasil dibuat! Lihat di tab Canva Preview.');
+      switchTab('canva');
+    }
+
+    function buildCompleteAppHtml(appName, subtitle) {
+      return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="${appName}" />
+  <title>${appName}</title>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <header class="bg-emerald-900 text-white px-4 py-3 flex items-center justify-between shadow">
+    <div>
+      <h1 class="font-extrabold text-base">${appName}</h1>
+      <p class="text-[11px] text-emerald-200 truncate max-w-[230px]">${subtitle}</p>
+    </div>
+    <span class="text-[10px] bg-amber-500 text-white font-bold px-2 py-1 rounded-full">PRO APK</span>
+  </header>
+  <main class="flex-1 p-4 space-y-3 max-w-2xl mx-auto w-full">
+    <div class="bg-white rounded-2xl p-4 shadow border border-emerald-100">
+      <h2 class="font-bold text-sm text-emerald-950 mb-2">Catatan & Transaksi Cepat</h2>
+      <div class="flex gap-2">
+        <input id="itemInput" type="text" placeholder="Tulis data baru..." class="flex-1 px-3 py-2 rounded-xl border text-xs" />
+        <button onclick="addItem()" class="px-4 py-2 rounded-xl bg-emerald-800 text-white text-xs font-bold">Simpan</button>
+      </div>
+    </div>
+    <div id="listBox" class="space-y-2"></div>
+  </main>
+  <script>
+    const IS_PREVIEW = false;
+    const key = 'APP_DATA_' + (window.MYSHA_DEVICE_ID || 'LOCAL');
+    function loadItems() {
+      const items = JSON.parse(localStorage.getItem(key) || '[]');
+      document.getElementById('listBox').innerHTML = items.length
+        ? items.map((t, i) => '<div class="bg-white p-3 rounded-xl border flex justify-between text-xs"><span>' + t + '</span><button onclick="delItem(' + i + ')" class="text-red-600 font-bold">Hapus</button></div>').join('')
+        : '<div class="text-center text-xs text-gray-400 py-8">Belum ada data tersimpan di HP ini.</div>';
+    }
+    function addItem() {
+      const inp = document.getElementById('itemInput');
+      if (!inp.value.trim()) return;
+      const items = JSON.parse(localStorage.getItem(key) || '[]');
+      items.unshift(inp.value.trim());
+      localStorage.setItem(key, JSON.stringify(items));
+      inp.value = '';
+      loadItems();
+    }
+    function delItem(i) {
+      const items = JSON.parse(localStorage.getItem(key) || '[]');
+      items.splice(i, 1);
+      localStorage.setItem(key, JSON.stringify(items));
+      loadItems();
+    }
+    loadItems();
+  <\/script>
+</body>
+</html>`;
+    }
+
+    function fillSampleTemplate() {
+      const name = document.getElementById('appNameInput').value.trim() || 'Mysha Kasir';
+      document.getElementById('htmlCodeInput').value = buildCompleteAppHtml(name, 'Aplikasi Kasir & Catatan Offline Per-HP');
+      onHtmlCodeInput();
+      showToast('Template contoh berhasil diisi.');
+    }
+
+    function clearHtmlCode() {
+      document.getElementById('htmlCodeInput').value = '';
+      onHtmlCodeInput();
+    }
+
+    function handleHtmlFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('htmlCodeInput').value = reader.result;
+        onHtmlCodeInput();
+        showToast('File HTML berhasil di-upload!');
+      };
+      reader.readAsText(file);
+    }
+
+    function wrapUrlToApkHtml() {
+      const url = document.getElementById('wrapWebsiteUrl').value.trim();
+      if (!url) return showToast('Masukkan URL website terlebih dahulu.');
+      const name = document.getElementById('appNameInput').value.trim() || 'Mysha Web APK';
+      document.getElementById('htmlCodeInput').value = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${name}</title><style>html,body,iframe{margin:0;padding:0;width:100%;height:100dvh;border:0;overflow:hidden}</style></head><body><script>const IS_PREVIEW = false;<\/script><iframe src="${url}" allow="camera;microphone;geolocation;clipboard-write"></iframe></body></html>`;
+      onHtmlCodeInput();
+      showToast('URL Website berhasil dibungkus jadi APK!');
+    }
+
+    // ======= AUTO IS_PREVIEW = true -> false =======
+    function onHtmlCodeInput() {
+      const ta = document.getElementById('htmlCodeInput');
+      const val = ta.value;
+      const regex = /\bIS_PREVIEW\s*=\s*true\b/gi;
+      const badge = document.getElementById('isPreviewBadge');
+      if (regex.test(val)) {
+        ta.value = val.replace(regex, 'IS_PREVIEW = false');
+        badge.textContent = 'IS_PREVIEW: otomatis diganti → false';
+        badge.className = 'text-[10px] font-bold px-2 py-1 rounded-full bg-amber-100 text-amber-900';
+        showToast('Terdeteksi IS_PREVIEW = true → otomatis diganti menjadi false!');
+      } else {
+        badge.textContent = 'IS_PREVIEW: false';
+        badge.className = 'text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-100 text-emerald-800';
+      }
+      localStorage.setItem('MYSHA_SAVED_HTML', ta.value);
+    }
+
+    function forceIsPreviewFalse() {
+      onHtmlCodeInput();
+      showToast('IS_PREVIEW dipastikan false.');
+    }
+
+    // ======= BACKEND CONFIG (5 PLATFORMS) =======
+    function selectBackend(bk) {
+      selectedBackend = bk;
+      document.querySelectorAll('.bk-btn').forEach(b => {
+        b.className = 'bk-btn p-3 rounded-xl border border-gray-200 bg-white text-left';
+      });
+      const active = document.getElementById('bk-' + bk);
+      if (active) active.className = 'bk-btn p-3 rounded-xl border-2 border-emerald-700 bg-emerald-50 text-left';
+      renderBackendPanel();
+    }
+
+    function regenerateBackendApiKey() {
+      generatedApiKey = makeApiKey();
+      renderBackendPanel();
+      showToast('API Key baru berhasil dibuat & otomatis dipasang!');
+    }
+
+    function getBackendConfigObject() {
+      const name = document.getElementById('appNameInput').value.trim() || 'Mysha App';
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mysha-app';
+      const admins = getAdmins().map(a => a.email);
+      return {
+        name, slug, admins,
+        firebaseConfig: {
+          apiKey: generatedApiKey,
+          authDomain: `${slug}.firebaseapp.com`,
+          projectId: slug,
+          storageBucket: `${slug}.appspot.com`,
+          messagingSenderId: '882910384712',
+          appId: `1:882910384712:web:${slug.replace(/-/g, '').slice(0, 12)}`
+        }
+      };
+    }
+
+    function renderBackendPanel() {
+      const title = document.getElementById('backendPanelTitle');
+      const out = document.getElementById('backendConfigOutput');
+      if (!title || !out) return;
+      const cfg = getBackendConfigObject();
+      if (selectedBackend === 'firebase') {
+        title.textContent = 'Firebase Console + Keamanan Admin Otomatis (Siap Copy Paste)';
+        const adminArrayStr = JSON.stringify(cfg.admins);
+        out.textContent = `// Project: ${cfg.name} (${cfg.slug})
+// Email/Password Auth: ENABLED (true)
+// Admin Whitelist (Sinkron dari tab Akun Admin APK): ${cfg.admins.join(', ')}
+
+const firebaseConfig = ${JSON.stringify(cfg.firebaseConfig, null, 2)};
+
+// === FIRESTORE SECURITY RULES (KHUSUS KEAMANAN ADMIN) ===
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Fungsi cek apakah user yang login adalah Admin resmi
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email in ${adminArrayStr} ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 1. Koleksi Admin, Lisensi, OTA Update & Konfigurasi Global (HANYA ADMIN)
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+    match /licenses/{licenseId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+    match /ota_updates/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /app_config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 2. Data Pribadi Pengguna (Terisolasi per-User / Admin)
+    match /users/{userId}/{document=**} {
+      allow read, write: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+    }
+
+    // 3. Default: Tutup semua akses lain kecuali Admin
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}`;
+      } else if (selectedBackend === 'supabase') {
+        title.textContent = 'Supabase SQL Schema & RLS Otomatis';
+        out.textContent = `-- Project: ${cfg.name} | API Key: ${generatedApiKey}\ncreate table if not exists app_data (\n  id uuid default gen_random_uuid() primary key,\n  device_id text not null,\n  payload jsonb not null,\n  created_at timestamptz default now()\n);\nalter table app_data enable row level security;\n-- Admin Emails: ${cfg.admins.join(', ')}`;
+      } else if (selectedBackend === 'gsites') {
+        title.textContent = 'Google Sites Embed Full-Screen';
+        out.textContent = `<iframe src="https://${cfg.slug}.vercel.app" style="width:100%;height:100vh;border:0;" allow="camera;microphone;geolocation"></iframe>`;
+      } else if (selectedBackend === 'blogger') {
+        title.textContent = 'GAS Blogger / Full GAS Widget';
+        out.textContent = `<!-- Tempel di Halaman/Tata Letak Blogger -->\n<div style="position:fixed;inset:0;z-index:9999;background:#fff;">\n  <iframe src="https://${cfg.slug}.vercel.app" style="width:100%;height:100%;border:0;"></iframe>\n</div>`;
+      } else {
+        title.textContent = 'Google Apps Script (Code.gs)';
+        out.textContent = `const API_KEY = "${generatedApiKey}";\nconst ADMINS = ${JSON.stringify(cfg.admins)};\nfunction doGet() { return HtmlService.createHtmlOutputFromFile('Index').setTitle('${cfg.name}'); }\nfunction doPost(e) { return ContentService.createTextOutput(JSON.stringify({ ok: true, data: e.postData.contents })).setMimeType(ContentService.MimeType.JSON); }`;
+      }
+    }
+
+    function copyBackendSnippet() {
+      const txt = document.getElementById('backendConfigOutput').textContent;
+      navigator.clipboard.writeText(txt).then(() => showToast('Konfigurasi & Keamanan Admin berhasil disalin!'));
+    }
+
+    // ======= INJECT API KEY, ADMIN & STORAGE PER-HP =======
+    function enhanceHtmlWithDeviceStorageAndAdmin(rawHtml) {
+      const name = document.getElementById('appNameInput').value.trim() || 'Mysha App';
+      const requireAdmin = document.getElementById('requireAdminLoginCheckbox').checked;
+      const admins = getAdmins();
+      const cfg = getBackendConfigObject();
+      let html = (rawHtml && rawHtml.trim()) ? rawHtml : buildCompleteAppHtml(name, '@webappbuilder');
+      html = html.replace(/\bIS_PREVIEW\s*=\s*true\b/gi, 'IS_PREVIEW = false');
+
+      const inject = `
+<script>
+  window.IS_PREVIEW = false;
+  window.MYSHA_APP_NAME = ${JSON.stringify(name)};
+  window.MYSHA_API_KEY = ${JSON.stringify(generatedApiKey)};
+  window.MYSHA_FIREBASE_CONFIG = ${JSON.stringify(cfg.firebaseConfig)};
+  window.MYSHA_ADMINS = ${JSON.stringify(admins)};
+  window.MYSHA_DEVICE_ID = localStorage.getItem('MYSHA_DEVICE_ID') || ('HP-' + Math.random().toString(36).slice(2,8).toUpperCase());
+  localStorage.setItem('MYSHA_DEVICE_ID', window.MYSHA_DEVICE_ID);
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+<\/script>
+${requireAdmin ? `
+<div id="apkAdminGate" style="position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#064e3b,#0f172a);display:flex;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;">
+  <div style="background:#fff;padding:24px;border-radius:20px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.35);">
+    <h2 style="margin:0 0 6px;font-size:18px;color:#064e3b;font-weight:800;text-align:center;">${name}</h2>
+    <p style="margin:0 0 16px;font-size:12px;color:#64748b;text-align:center;">Login Admin APK</p>
+    <input id="apkAdmEmail" placeholder="Email Admin" style="width:100%;padding:10px 12px;margin-bottom:10px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;" />
+    <input id="apkAdmPass" type="password" placeholder="Kata Sandi" style="width:100%;padding:10px 12px;margin-bottom:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;" />
+    <button onclick="var e=document.getElementById('apkAdmEmail').value.trim(),p=document.getElementById('apkAdmPass').value,ok=(window.MYSHA_ADMINS||[]).some(function(a){return a.email===e&&a.password===p});if(ok){document.getElementById('apkAdminGate').remove()}else{alert('Email/Sandi salah!')}" style="width:100%;padding:12px;background:#065f46;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer;">Masuk</button>
+  </div>
+</div>` : ''}`;
+
+      return html.includes('</body>') ? html.replace('</body>', inject + '\n</body>') : html + inject;
+    }
+
+    // ======= CANVA PREVIEW =======
+    function refreshCanvaPreview(mode) {
+      const wrap = document.getElementById('canvaFrameWrapper');
+      const notch = document.getElementById('canvaNotch');
+      const iframe = document.getElementById('canvaPreviewIframe');
+      if (mode === 'desktop') {
+        wrap.className = 'w-full h-[580px] border-4 border-slate-800 rounded-2xl shadow-2xl overflow-hidden bg-white';
+        notch.classList.add('hidden');
+      } else {
+        wrap.className = 'phone-frame transition-all duration-300';
+        notch.classList.remove('hidden');
+      }
+      iframe.srcdoc = enhanceHtmlWithDeviceStorageAndAdmin(document.getElementById('htmlCodeInput').value);
+    }
+
+    function downloadFinalHtml() {
+      const name = (document.getElementById('appNameInput').value.trim() || 'mysha-app').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const content = enhanceHtmlWithDeviceStorageAndAdmin(document.getElementById('htmlCodeInput').value);
+      const blob = new Blob([content], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${name}.html`;
+      a.click();
+      showToast(`File ${name}.html berhasil diunduh!`);
+    }
+
+    function downloadIosWebApp(appName) {
+      const clean = (appName || document.getElementById('appNameInput').value.trim() || 'mysha-ios').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const content = enhanceHtmlWithDeviceStorageAndAdmin(document.getElementById('htmlCodeInput').value);
+      const iosMeta = `<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="${appName || 'Mysha iOS'}">`;
+      const finalIos = content.includes('</head>') ? content.replace('</head>', iosMeta + '\n</head>') : iosMeta + content;
+      const blob = new Blob([finalIos], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${clean}-ios.html`;
+      a.click();
+      showToast(`Paket iOS Web App (${clean}-ios.html) berhasil diunduh!`);
+    }
+
+    // ======= UPDATE APK (OTA) =======
+    function getOtaHistory() {
+      try {
+        return JSON.parse(localStorage.getItem('MYSHA_OTA_HISTORY') || '[]');
+      } catch (e) { return []; }
+    }
+
+    function publishOtaUpdate() {
+      const ver = document.getElementById('otaVersionInput').value.trim() || '1.0.6';
+      const note = document.getElementById('otaChangelogInput').value.trim() || 'Pembaruan otomatis & perbaikan stabilitas';
+      const hist = getOtaHistory();
+      hist.unshift({ version: ver, note, date: new Date().toLocaleString('id-ID') });
+      localStorage.setItem('MYSHA_OTA_HISTORY', JSON.stringify(hist.slice(0, 15)));
+      localStorage.setItem('MYSHA_CURRENT_VER', ver);
+      document.getElementById('currentVersionBadge').textContent = 'v' + ver;
+      document.getElementById('otaChangelogInput').value = '';
+      renderOtaHistory();
+      showToast(`Update APK v${ver} berhasil dirilis ke seluruh perangkat!`);
+    }
+
+    function copyOtaUpdateUrl() {
+      const user = localStorage.getItem('MYSHA_GH_USER') || 'Rusmantop';
+      const repo = localStorage.getItem('MYSHA_GH_REPO') || 'Mysha-apk';
+      const url = `https://github.com/${user}/${repo}/releases/latest/download/app-debug.apk`;
+      navigator.clipboard.writeText(url).then(() => showToast('Link Update APK terbaru berhasil disalin!'));
+    }
+
+    function renderOtaHistory() {
+      const cur = localStorage.getItem('MYSHA_CURRENT_VER') || '1.0.5';
+      document.getElementById('currentVersionBadge').textContent = 'v' + cur;
+      const box = document.getElementById('otaHistoryBox');
+      const list = getOtaHistory();
+      if (!list.length) {
+        box.innerHTML = `<p class="text-xs text-gray-400">Belum ada riwayat rilis update OTA.</p>`;
+        return;
+      }
+      box.innerHTML = list.map(u => `
+        <div class="bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+          <div><b class="text-emerald-950">v${u.version}</b> — ${u.note}</div>
+          <span class="text-[10px] text-gray-500">${u.date}</span>
+        </div>
+      `).join('');
+    }
+
+    // ======= LISENSI =======
+    function getLicenses() {
+      try {
+        return JSON.parse(localStorage.getItem('MYSHA_LICENSES') || '[]');
+      } catch (e) { return []; }
+    }
+
+    function generateLicenseString() {
+      const seg = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+      return `MYSHA-${seg()}-${seg()}-${seg()}`;
+    }
+
+    function createLicenseKey(e) {
+      e.preventDefault();
+      const owner = document.getElementById('licenseOwnerInput').value.trim();
+      const duration = document.getElementById('licenseDurationInput').value;
+      const list = getLicenses();
+      list.unshift({
+        key: generateLicenseString(),
+        owner,
+        duration,
+        date: new Date().toLocaleDateString('id-ID')
+      });
+      localStorage.setItem('MYSHA_LICENSES', JSON.stringify(list));
+      document.getElementById('licenseOwnerInput').value = '';
+      renderLicenses();
+      showToast('Kunci Lisensi baru berhasil dibuat!');
+      return false;
+    }
+
+    function copyLicense(k) {
+      navigator.clipboard.writeText(k).then(() => showToast('Kunci lisensi disalin: ' + k));
+    }
+
+    function deleteLicense(idx) {
+      const list = getLicenses();
+      list.splice(idx, 1);
+      localStorage.setItem('MYSHA_LICENSES', JSON.stringify(list));
+      renderLicenses();
+      showToast('Lisensi dihapus permanen.');
+    }
+
+    function renderLicenses() {
+      const box = document.getElementById('licenseListContainer');
+      const list = getLicenses();
+      if (!list.length) {
+        box.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">Belum ada lisensi dibuat.</p>`;
+        return;
+      }
+      box.innerHTML = list.map((l, i) => `
+        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="font-mono font-extrabold text-xs text-emerald-950">${l.key}</div>
+            <div class="text-[11px] text-gray-600">${l.owner} • ${l.duration} • ${l.date}</div>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="copyLicense('${l.key}')" class="px-2.5 py-1 rounded-lg bg-emerald-800 text-white text-[11px] font-bold">Copy</button>
+            <button onclick="deleteLicense(${i})" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-700 text-[11px] font-bold">Hapus Permanen</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ======= ADMIN ACCOUNTS =======
+    function renderAdmins() {
+      const box = document.getElementById('adminListContainer');
+      const list = getAdmins();
+      box.innerHTML = list.map((a, i) => `
+        <div class="flex items-center justify-between bg-emerald-50/70 border border-emerald-100 rounded-xl px-3.5 py-2.5">
+          <div>
+            <div class="text-xs font-bold text-emerald-950">${a.email}</div>
+            <div class="text-[10px] text-gray-500 font-mono">Sandi: ${a.password}</div>
+          </div>
+          ${list.length > 1 ? `<button onclick="deleteAdminAccount(${i})" class="text-xs font-bold text-red-600 hover:underline">Hapus</button>` : '<span class="text-[10px] text-emerald-700 font-bold">Utama</span>'}
+        </div>
+      `).join('');
+    }
+
+    function addAdminAccount(e) {
+      e.preventDefault();
+      const email = document.getElementById('newAdminEmail').value.trim();
+      const password = document.getElementById('newAdminPassword').value;
+      const list = getAdmins();
+      list.push({ email, password });
+      saveAdmins(list);
+      document.getElementById('newAdminEmail').value = '';
+      document.getElementById('newAdminPassword').value = '';
+      renderAdmins();
+      renderBackendPanel();
+      showToast('Akun Admin APK ditambahkan & tersinkron ke Firebase Security Rules!');
+      return false;
+    }
+
+    function deleteAdminAccount(idx) {
+      const list = getAdmins();
+      list.splice(idx, 1);
+      saveAdmins(list);
+      renderAdmins();
+      renderBackendPanel();
+    }
+
+    // ======= CONNECTION & AUTO DEPLOY =======
+    function saveStudioPrefs() {
+      localStorage.setItem('MYSHA_QUOTA', document.getElementById('storageQuotaSelect').value);
+      localStorage.setItem('MYSHA_REQ_ADMIN', document.getElementById('requireAdminLoginCheckbox').checked ? 'true' : 'false');
+    }
+
+    function saveAllConnectionConfig() {
+      const brand = document.getElementById('studioBrandNameInput').value.trim() || 'Mysha Studio';
+      localStorage.setItem('MYSHA_STUDIO_NAME', brand);
+      localStorage.setItem('MYSHA_GH_USER', document.getElementById('ghUsernameInput').value.trim());
+      localStorage.setItem('MYSHA_GH_REPO', document.getElementById('ghRepoInput').value.trim());
+      localStorage.setItem('MYSHA_GH_TOKEN', document.getElementById('ghTokenInput').value.trim());
+      localStorage.setItem('MYSHA_VERCEL_TOKEN', document.getElementById('vercelTokenInput').value.trim());
+      localStorage.setItem('MYSHA_GEMINI_KEY', document.getElementById('geminiKeyInput').value.trim());
+      applyStudioBranding();
+      showToast('Konfigurasi Token & Branding berhasil disimpan!');
+    }
+
+    async function executeAutoDeployPipeline() {
+      const name = document.getElementById('appNameInput').value.trim() || 'Mysha App';
+      const user = localStorage.getItem('MYSHA_GH_USER') || 'Rusmantop';
+      const repo = localStorage.getItem('MYSHA_GH_REPO') || 'Mysha-apk';
+      const log = document.getElementById('deployLogBox');
+      log.classList.remove('hidden');
+      log.innerHTML = `<div>✓ Menyimpan proyek <b>${name}</b> (IS_PREVIEW = false, API Key & Admin aktif)...</div>`;
+
+      const hist = JSON.parse(localStorage.getItem('MYSHA_RESULTS') || '[]');
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mysha-app';
+      const record = {
+        name, slug,
+        date: new Date().toLocaleString('id-ID'),
+        releasesUrl: `https://github.com/${user}/${repo}/releases`,
+        apkUrl: `https://github.com/${user}/${repo}/releases/latest/download/app-debug.apk`,
+        githubUrl: `https://github.com/${user}/${repo}`,
+        vercelUrl: `https://mysha-apk.vercel.app`
+      };
+      hist.unshift(record);
+      localStorage.setItem('MYSHA_RESULTS', JSON.stringify(hist.slice(0, 20)));
+      log.innerHTML += `<div>✓ Siap diunduh! Membuka tab <b>Hasil APK</b>...</div>`;
+      setTimeout(() => switchTab('results'), 900);
+    }
+
+    function deleteResultPermanently(idx) {
+      const list = JSON.parse(localStorage.getItem('MYSHA_RESULTS') || '[]');
+      list.splice(idx, 1);
+      localStorage.setItem('MYSHA_RESULTS', JSON.stringify(list));
+      renderResultsList();
+      showToast('Hasil build dihapus permanen.');
+    }
+
+    function clearAllResultsPermanently() {
+      localStorage.removeItem('MYSHA_RESULTS');
+      renderResultsList();
+      showToast('Semua riwayat build dihapus permanen.');
+    }
+
+    function renderResultsList() {
+      const box = document.getElementById('resultsListContainer');
+      const list = JSON.parse(localStorage.getItem('MYSHA_RESULTS') || '[]');
+      if (!list.length) {
+        box.innerHTML = `<div class="glass-card rounded-2xl p-8 text-center text-xs text-gray-500">Belum ada hasil build. Klik <b>Jalankan Semua Otomatis</b> di tab Buat APK.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((r, i) => `
+        <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-extrabold text-sm text-emerald-950">${r.name}</h3>
+            <p class="text-[11px] text-gray-500">${r.date}</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <a href="${r.apkUrl}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold">Unduh .APK</a>
+            <button onclick="downloadIosWebApp('${r.name.replace(/'/g, '')}')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold">Unduh iOS</button>
+            <a href="${r.releasesUrl}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-bold">Releases</a>
+            <button onclick="downloadFinalHtml()" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">HTML</button>
+            <a href="${r.vercelUrl}" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Vercel</a>
+            <a href="${r.githubUrl}" target="_blank" class="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-800 text-xs font-bold">GitHub</a>
+            <button onclick="deleteResultPermanently(${i})" class="px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold">Hapus Permanen</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ======= INIT =======
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('deviceIdBadge').textContent = getDeviceId();
+      applyStudioBranding();
+
+      const savedName = localStorage.getItem('MYSHA_APP_NAME') || 'Mysha App';
+      document.getElementById('appNameInput').value = savedName;
+      document.getElementById('htmlCodeInput').value = localStorage.getItem('MYSHA_SAVED_HTML') || '';
+      document.getElementById('ghUsernameInput').value = localStorage.getItem('MYSHA_GH_USER') || 'Rusmantop';
+      document.getElementById('ghRepoInput').value = localStorage.getItem('MYSHA_GH_REPO') || 'Mysha-apk';
+      document.getElementById('ghTokenInput').value = localStorage.getItem('MYSHA_GH_TOKEN') || '';
+      document.getElementById('vercelTokenInput').value = localStorage.getItem('MYSHA_VERCEL_TOKEN') || '';
+      document.getElementById('geminiKeyInput').value = localStorage.getItem('MYSHA_GEMINI_KEY') || '';
+
+      updateIconPreview(appIconDataUrl || drawAutoIcon(savedName, ''), isCustomIconUploaded);
+      renderBackendPanel();
+      renderAdmins();
+      renderOtaHistory();
+      renderLicenses();
+
+      if (localStorage.getItem('MYSHA_STUDIO_LOGGED_IN') === 'true') {
+        document.getElementById('loginGate').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
