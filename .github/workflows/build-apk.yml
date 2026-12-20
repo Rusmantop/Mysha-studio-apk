@@ -24,36 +24,36 @@ distribution: "temurin"
 java-version: "17"
 ​- name: Setup Capacitor and App
 run: |
-APP_NAME="Mysha App"
-if [ -f app-name.txt ]; then
-APP_NAME="$(cat app-name.txt)"
-fi
-mkdir -p www
-if [ -f index.html ]; then
-cp -f index.html www/index.html
-else
-echo "<h1>$APP_NAME</h1>" > www/index.html
-fi
-npm init -y
-npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-npx cap init "$APP_NAME" "com.myshastudio.app" --web-dir www
-npx cap add android
-if [ -f app-icon.png ]; then
-for dir in android/app/src/main/res/mipmap-*; do
-if [ -d "$dir" ]; then
-cp -f app-icon.png "$dir/ic_launcher.png"
-cp -f app-icon.png "$dir/ic_launcher_round.png"
-cp -f app-icon.png "$dir/ic_launcher_foreground.png"
-fi
-done
-fi
-npx cap sync android
+ APP_NAME="Mysha App"
+  if [ -f app-name.txt ]; then
+      APP_NAME="$(cat app-name.txt)"
+ fi
+ mkdir -p www
+ if [ -f index.html ]; then
+ cp -f index.html www/index.html
+ else
+ echo "<h1>$APP_NAME</h1>" > www/index.html
+ fi
+ npm init -y
+ npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+ npx cap init "$APP_NAME" "com.myshastudio.app" --web-dir www
+ npx cap add android
+ if [ -f app-icon.png ]; then
+ for dir in android/app/src/main/res/mipmap-*; do
+ if [ -d "$dir" ]; then
+ cp -f app-icon.png "$dir/ic_launcher.png"
+ cp -f app-icon.png "$dir/ic_launcher_round.png"
+ cp -f app-icon.png "$dir/ic_launcher_foreground.png"
+ fi
+ done
+ fi
+ npx cap sync android
 ​- name: Build Debug APK
 run: |
-cd android
-chmod +x gradlew
-./gradlew assembleDebug --no-daemon
-​- name: Publish Release APK
+ cd androi
+ chmod +x gradlew
+ |gradlew assembleDebug --no-daemon
+- name: Publish Release APK
 uses: softprops/action-gh-release@v2
 with:
 tag_name: v1.0.{{ github.run_number }}
