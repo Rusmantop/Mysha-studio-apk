@@ -22,14 +22,11 @@ uses: actions/setup-java@v4
 with:
 distribution: "temurin"
 java-version: "17"
-​- name: Setup Capacitor & Custom Name/Icon
+​- name: Setup Capacitor and App
 run: |
 APP_NAME="Mysha App"
 if [ -f app-name.txt ]; then
-RAW_NAME=(tr -d '\r\n' < app-name.txt \vert{} sed 's/^[[:space:]]*//;s/[[:space:]]*//')
-if [ -n "$RAW_NAME" ]; then
-APP_NAME="$RAW_NAME"
-fi
+APP_NAME="$(cat app-name.txt)"
 fi
 mkdir -p www
 if [ -f index.html ]; then
