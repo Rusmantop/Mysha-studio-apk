@@ -50,9 +50,9 @@ run: |
  npx cap sync android
 ​- name: Build Debug APK
 run: |
- cd androi
+ cd android
  chmod +x gradlew
- |gradlew assembleDebug --no-daemon
+ ./gradlew assembleDebug --no-daemon
 - name: Publish Release APK
 uses: softprops/action-gh-release@v2
 with:
